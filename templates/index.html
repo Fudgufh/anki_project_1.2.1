@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>深度语义英语学习系统 - 智能句子分析与同义词扩展</title>
+    <style>
+
+            /* 语义网络图谱样式 */
+    .network-container {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+        margin-top: 20px;
+        overflow-x: auto;
+    }
+
+    .graph {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 600px;
+    }
+
+    .graph-level {
+        display: flex;
+        justify-content: center;
+        margin: 20px 0;
+        flex-wrap: wrap;
+        position: relative;
+    }
+
+    .graph-node {
+        background: white;
+        border-radius: 12px;
+        padding: 10px 20px;
+        margin: 0 15px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.3s;
+        min-width: 100px;
+        position: relative;
+    }
+
+    .graph-node:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+    }
+
+    .graph-node.center {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: bold;
+        font-size: 1.2rem;
+        padding: 15px 30px;
+    }
+
+    .graph-node.hypernym {
+        background: #e3f2fd;
+        border-left: 4px solid #2196f3;
+    }
+
+    .graph-node.hyponym {
+        background: #fff3e0;
+        border-left: 4px solid #ff9800;
+    }
+
+    .graph-node.synonym {
+        background: #e8f5e9;
+        border-left: 4px solid #4caf50;
+    }
+
+    .graph-node.related {
+        background: #fce4ec;
+        border-left: 4px solid #e91e63;
+    }
+
+    .graph-node .node-type {
+        font-size: 0.7rem;
+        opacity: 0.7;
+        margin-top: 5px;
+    }
+
+    .graph-connector {
+        position: relative;
+        text-align: center;
+        color: #999;
+        font-size: 0.8rem;
+        margin: 5px 0;
+    }
+
+    .graph-connector::before {
+        content: "↓";
+        display: block;
+        font-size: 1.2rem;
+    }
+
+    .word-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        margin: 5px;
+        background: #f0f0f0;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .word-badge:hover {
+        background: #667eea;
+        color: white;
+        transform: scale(1.05);
+    }
+
+    .word-badge.hypernym {
+        background: #2196f3;
+        color: white;
+    }
+
+    .word-badge.hyponym {
+        background: #ff9800;
+        color: white;
+    }
+
+    .word-badge.synonym {
+        background: #4caf50;
+        color: white;
+    }
+
+    .chinese-meaning {
+        background: #fff3e0;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        border-left: 4px solid #ff9800;
+    }
+
+    .chinese-meaning span {
+        font-size: 1.2rem;
+        margin-right: 10px;
+        display: inline-block;
+        background: #ff9800;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 5px;
+    }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .badge-container {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .feature-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-left: 4px solid #667eea;
+            padding-left: 15px;
+        }
+
+        .card h3 {
+            color: #555;
+            margin: 15px 0 10px 0;
+            font-size: 1.2rem;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .input-group input, .input-group select {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+
+        .btn {
+            padding: 12px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: 500;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102,126,234,0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #2196f3 0%, #0b7dda 100%);
+        }
+
+        .result-area {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-left: 3px solid #667eea;
+            transition: all 0.2s;
+        }
+
+        .result-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .result-item .sentence {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .result-item .reason {
+            font-size: 0.85rem;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .result-item .complexity {
+            font-size: 0.8rem;
+            color: #999;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #e9ecef;
+            border-radius: 15px;
+            font-size: 0.75rem;
+            color: #666;
+            margin-right: 8px;
+            margin-top: 5px;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .parse-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .info-box label {
+            font-size: 0.75rem;
+            color: #888;
+            display: block;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .info-box .value {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading::before {
+            content: "⏳";
+            display: inline-block;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border-left: 4px solid #c33;
+        }
+
+        .success-box {
+            background: #e8f5e9;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #4caf50;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 0.95rem;
+            color: #666;
+            transition: all 0.3s;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .tab:hover {
+            color: #667eea;
+            background: #f5f5f5;
+        }
+
+        .tab.active {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            font-weight: 500;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .semantic-chain {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            color: white;
+            text-align: center;
+            font-size: 1.1rem;
+            margin-top: 15px;
+        }
+
+        .semantic-chain span {
+            display: inline-block;
+            margin: 0 5px;
+        }
+
+        .arrow {
+            font-size: 1.3rem;
+            margin: 0 10px;
+        }
+
+        @media (max-width: 768px) {
+            .input-group {
+                flex-direction: column;
+            }
+            .btn {
+                width: 100%;
+            }
+            .tabs {
+                gap: 2px;
+            }
+            .tab {
+                padding: 8px 12px;
+                font-size: 0.85rem;
+            }
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        /* 滚动条样式 */
+        .result-area::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .result-area::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .result-area::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+
+        .result-area::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        /* 统计卡片 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .stat-number {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 深度语义英语学习系统</h1>
+            <p>基于语义框架的智能句子分析 | 同义词查询 | 语义层级扩展 | 语法验证</p>
+            <div class="badge-container">
+                <span class="feature-badge">🔍 语义分析</span>
+                <span class="feature-badge">🔄 同义词扩展</span>
+                <span class="feature-badge">⬆️ 语义扩大</span>
+                <span class="feature-badge">✅ 语法验证</span>
+                <span class="feature-badge">🔗 语义链</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('analyze')">🔍 句子分析</button>
+                <button class="tab" onclick="switchTab('expand')">🌳 网络扩展</button>
+                <button class="tab" onclick="switchTab('word')">📖 单词查询</button>
+                <button class="tab" onclick="switchTab('synonym')">🔄 同义词扩展</button>
+                <button class="tab" onclick="switchTab('validate')">✅ 语法验证</button>
+            </div>
+
+            <!-- Tab 1: 句子分析 -->
+            <div id="analyze-tab" class="tab-content active">
+                <h2>✍️ 深度语义分析</h2>
+                <div class="input-group">
+                    <input type="text" id="analyze-input" placeholder="输入英文句子，例如: I teach students English" value="I teach students English">
+                    <select id="depth-select">
+                        <option value="1">简单变换 (1层)</option>
+                        <option value="2" selected>中等变换 (2层)</option>
+                        <option value="3">深度变换 (3层)</option>
+                    </select>
+                    <button class="btn" onclick="analyzeSentence()">🚀 分析并生成变体</button>
+                </div>
+                <div id="analyze-result"></div>
+            </div>
+
+            <!-- Tab 2: 网络扩展 -->
+            <div id="expand-tab" class="tab-content">
+                <h2>🌱 语义网络扩展</h2>
+                <div class="input-group">
+                    <input type="text" id="expand-input" placeholder="输入句子进行语义网络扩展" value="Students are learning English">
+                    <button class="btn btn-secondary" onclick="expandNetwork()">🌿 生成扩展变体</button>
+                </div>
+                <div id="expand-result"></div>
+            </div>
+
+            <!-- Tab 3: 单词查询 -->
+            <div id="word-tab" class="tab-content">
+                <h2>📖 单词详细信息</h2>
+                <div class="input-group">
+                    <input type="text" id="word-input" placeholder="输入单词，例如: teach" value="teach">
+                    <button class="btn btn-info" onclick="queryWord()">🔍 查询单词</button>
+                </div>
+                <div id="word-result"></div>
+            </div>
+
+            <!-- Tab 4: 同义词扩展 (新增完整功能) -->
+            <div id="synonym-tab" class="tab-content">
+                <h2>🔄 同义词与语义扩展</h2>
+
+                <!-- 单词同义词查询 -->
+                <h3>📝 单词同义词查询</h3>
+                <div class="input-group">
+                    <input type="text" id="synonym-word-input" placeholder="输入单词，例如: teacher" value="teacher">
+                    <button class="btn btn-info" onclick="queryWordSynonyms()">🔍 查询同义词</button>
+                </div>
+                <div id="synonym-word-result"></div>
+
+                <!-- 句子语义扩大扩展 -->
+                <h3 style="margin-top: 25px;">⬆️ 句子语义扩大扩展</h3>
+                <div class="info-box" style="margin-bottom: 15px; background: #e3f2fd;">
+                    <label>💡 说明</label>
+                    <div class="value" style="font-size: 0.9rem;">将句子中的具体词汇替换为更抽象的上位词（语义扩大），例如：teacher → educator → professional → person</div>
+                </div>
+                <div class="input-group">
+                    <input type="text" id="semantic-expand-input" placeholder="输入句子进行语义扩大" value="The teacher teaches students in the classroom">
+                    <button class="btn btn-secondary" onclick="semanticExpandSentence()">⬆️ 语义扩大</button>
+                </div>
+                <div id="semantic-expand-result"></div>
+
+                <!-- 语义链展示 -->
+                <h3 style="margin-top: 25px;">🔗 语义链（具体 → 抽象）</h3>
+                <div class="input-group">
+                    <input type="text" id="semantic-chain-input" placeholder="输入单词，例如: teacher" value="teacher">
+                    <button class="btn btn-success" onclick="showSemanticChain()">🔗 显示语义链</button>
+                </div>
+                <div id="semantic-chain-result"></div>
+            </div>
+
+            <!-- Tab 5: 语法验证 -->
+            <div id="validate-tab" class="tab-content">
+                <h2>✅ 句子语法验证</h2>
+                <div class="input-group">
+                    <input type="text" id="validate-input" placeholder="输入句子验证语法正确性" value="He go to school">
+                    <button class="btn btn-success" onclick="validateGrammar()">✅ 验证语法</button>
+                </div>
+                <div id="validate-result"></div>
+            </div>
+        </div>
+
+        <!-- 使用提示 -->
+        <div class="card" style="background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);">
+            <h2>💡 使用提示</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">🔍</div>
+                    <div class="stat-label">句子分析</div>
+                    <div style="font-size: 0.75rem; color: #888;">分析时态、语态、成分</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">🔄</div>
+                    <div class="stat-label">同义词</div>
+                    <div style="font-size: 0.75rem; color: #888;">查询单词同义词</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">⬆️</div>
+                    <div class="stat-label">语义扩大</div>
+                    <div style="font-size: 0.75rem; color: #888;">具体→抽象扩展</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">✅</div>
+                    <div class="stat-label">语法验证</div>
+                    <div style="font-size: 0.75rem; color: #888;">检查语法错误</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        // 更新单词显示函数，包含汉语释义和语义网络
+function displayWordResult(data) {
+    let html = `<div class="result-area">`;
+    html += `<h3>📖 ${escapeHtml(data.word)}</h3>`;
+
+    // 汉语释义
+    if (data.chinese_meanings && data.chinese_meanings.length > 0) {
+        html += `<div class="chinese-meaning">
+                    <span>🇨🇳 汉语释义</span>
+                    <div style="margin-top: 10px; font-size: 1.1rem;">${data.chinese_meanings.map(m => `「${escapeHtml(m)}」`).join(' · ')}</div>
+                 </div>`;
+    }
+
+    // 英文定义
+    if (data.definitions && data.definitions.length > 0) {
+        html += `<div class="info-box" style="margin-bottom: 10px;">
+                    <label>📝 英文定义</label>`;
+        data.definitions.forEach(def => {
+            html += `<div class="value" style="margin-bottom: 8px;">
+                        <span class="badge">${def.pos}</span> ${escapeHtml(def.definition)}
+                        ${def.examples && def.examples[0] ? `<br><span style="color: #888; font-size: 0.85rem;">💬 ${escapeHtml(def.examples[0])}</span>` : ''}
+                     </div>`;
+        });
+        html += `</div>`;
+    }
+
+    // 同义词
+    if (data.synonyms && data.synonyms.length > 0) {
+        html += `<div class="info-box" style="margin-bottom: 10px;">
+                    <label>🔄 同义词</label>
+                    <div class="value">${data.synonyms.map(s => `<span class="word-badge synonym" onclick="searchWord('${s}')">${escapeHtml(s)}</span>`).join('')}</div>
+                 </div>`;
+    }
+
+    // 上位词（语义扩大）
+    if (data.hypernyms && data.hypernyms.length > 0) {
+        html += `<div class="info-box" style="margin-bottom: 10px; background: #e3f2fd;">
+                    <label>⬆️ 上位词 (语义扩大 - 更抽象)</label>
+                    <div class="value">${data.hypernyms.map((h, i) =>
+                        `<span class="word-badge hypernym" onclick="searchWord('${h}')">${escapeHtml(h)}</span>${i < data.hypernyms.length - 1 ? ' → ' : ''}`
+                    ).join('')}</div>
+                 </div>`;
+    }
+
+    // 下位词（语义缩小）
+    if (data.hyponyms && data.hyponyms.length > 0) {
+        html += `<div class="info-box" style="margin-bottom: 10px;">
+                    <label>⬇️ 下位词 (语义缩小 - 更具体)</label>
+                    <div class="value">${data.hyponyms.map(h => `<span class="word-badge hyponym" onclick="searchWord('${h}')">${escapeHtml(h)}</span>`).join('')}</div>
+                 </div>`;
+    }
+
+    // 相关词/近似词
+    if (data.related_words && data.related_words.length > 0) {
+        html += `<div class="info-box" style="margin-bottom: 10px;">
+                    <label>🔗 相关词/近似词</label>
+                    <div class="value">${data.related_words.map(r => `<span class="word-badge" onclick="searchWord('${r}')">${escapeHtml(r)}</span>`).join('')}</div>
+                 </div>`;
+    }
+
+    // 语义链
+    if (data.semantic_chain && data.semantic_chain.length > 1) {
+        html += `<div class="semantic-chain" style="margin-top: 15px;">
+                    <strong>🔗 语义链 (具体 → 抽象)</strong><br><br>
+                    ${data.semantic_chain.map((w, i) =>
+                        `<span style="display: inline-block; background: rgba(102,126,234,0.2); padding: 5px 12px; border-radius: 20px; margin: 5px; cursor: pointer;" onclick="searchWord('${w}')">${escapeHtml(w)}</span>${i < data.semantic_chain.length - 1 ? '<span class="arrow">→</span>' : ''}`
+                    ).join('')}
+                 </div>`;
+    }
+
+    // 语义网络图谱
+    if (data.semantic_network) {
+        html += `<div class="network-container">
+                    <h4>🌐 语义网络图谱</h4>
+                    ${renderSemanticNetwork(data.semantic_network)}
+                 </div>`;
+    }
+
+    // 动词时态
+    if (data.tense_forms) {
+        html += `<div class="info-box" style="margin-top: 15px;">
+                    <label>⏰ 时态形式</label>
+                    <div class="value">
+                        现在时: ${data.tense_forms.present || '-'} |
+                        过去时: ${data.tense_forms.past || '-'} |
+                        过去分词: ${data.tense_forms.perfect || '-'}
+                    </div>
+                 </div>`;
+    }
+
+    html += `</div>`;
+    document.getElementById('word-result').innerHTML = html;
+}
+
+// 渲染语义网络图谱
+function renderSemanticNetwork(network) {
+    if (!network.nodes || network.nodes.length === 0) return '<div>无网络数据</div>';
+
+    // 按层级分组节点
+    const center = network.center;
+    const hypernyms = network.hypernyms || [];
+    const hyponyms = network.hyponyms || [];
+    const synonyms = network.synonyms || [];
+    const related = network.related || [];
+
+    let html = `<div class="graph">`;
+
+    // 上位词层级（向上）
+    if (hypernyms.length > 0) {
+        html += `<div class="graph-level">`;
+        hypernyms.forEach((hyper, idx) => {
+            html += `<div class="graph-node hypernym" onclick="searchWord('${hyper}')">
+                        <div>${escapeHtml(hyper)}</div>
+                        <div class="node-type">上位词 ${idx + 1}</div>
+                     </div>`;
+            if (idx < hypernyms.length - 1) {
+                html += `<div class="graph-connector"></div>`;
+            }
+        });
+        html += `</div>`;
+        html += `<div class="graph-connector">↓ 抽象化 ↑</div>`;
+    }
+
+    // 中心词
+    html += `<div class="graph-level">
+                <div class="graph-node center" onclick="searchWord('${center}')">
+                    <div>⭐ ${escapeHtml(center)}</div>
+                    <div class="node-type">中心词</div>
+                </div>
+             </div>`;
+
+    // 同义词层级
+    if (synonyms.length > 0) {
+        html += `<div class="graph-level">`;
+        synonyms.forEach(syn => {
+            html += `<div class="graph-node synonym" onclick="searchWord('${syn}')">
+                        <div>${escapeHtml(syn)}</div>
+                        <div class="node-type">同义词</div>
+                     </div>`;
+        });
+        html += `</div>`;
+    }
+
+    // 下位词层级（向下）
+    if (hyponyms.length > 0) {
+        html += `<div class="graph-connector">↓ 具体化 ↓</div>`;
+        html += `<div class="graph-level">`;
+        hyponyms.forEach(hypo => {
+            html += `<div class="graph-node hyponym" onclick="searchWord('${hypo}')">
+                        <div>${escapeHtml(hypo)}</div>
+                        <div class="node-type">下位词</div>
+                     </div>`;
+        });
+        html += `</div>`;
+    }
+
+    // 相关词
+    if (related.length > 0) {
+        html += `<div class="graph-level" style="margin-top: 20px;">`;
+        related.forEach(rel => {
+            html += `<div class="graph-node related" onclick="searchWord('${rel}')">
+                        <div>${escapeHtml(rel)}</div>
+                        <div class="node-type">相关词</div>
+                     </div>`;
+        });
+        html += `</div>`;
+    }
+
+    html += `</div>`;
+    return html;
+}
+
+// 搜索单词（点击图谱节点时）
+function searchWord(word) {
+    document.getElementById('word-input').value = word;
+    queryWord();
+}
+
+// 在单词查询Tab中添加图谱说明
+function initWordTab() {
+    const wordTab = document.getElementById('word-tab');
+    if (wordTab && !document.getElementById('network-hint')) {
+        const hint = document.createElement('div');
+        hint.id = 'network-hint';
+        hint.className = 'info-box';
+        hint.style.marginTop = '15px';
+        hint.style.background = '#e8f5e9';
+        hint.innerHTML = `
+            <label>💡 使用提示</label>
+            <div class="value" style="font-size: 0.85rem;">
+                • 点击图谱中的任意单词可查询该词的详细信息<br>
+                • 上位词 = 更抽象的概念 (如: cat → animal)<br>
+                • 下位词 = 更具体的概念 (如: cat → kitten)<br>
+                • 同义词 = 意思相近的词语<br>
+                • 相关词 = 语义相关的词语
+            </div>
+        `;
+        wordTab.appendChild(hint);
+    }
+}
+
+// 页面加载完成后初始化
+document.addEventListener('DOMContentLoaded', function() {
+    initWordTab();
+});
+
+        const API_BASE = 'http://127.0.0.1:5000';
+
+        function switchTab(tabName) {
+            // 切换tab样式
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // 切换内容
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        // ========== 句子分析功能 ==========
+        async function analyzeSentence() {
+            const sentence = document.getElementById('analyze-input').value;
+            const depth = document.getElementById('depth-select').value;
+
+            if (!sentence.trim()) {
+                showError('analyze-result', '请输入句子');
+                return;
+            }
+
+            showLoading('analyze-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sentence, depth: parseInt(depth) })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    displayAnalyzeResult(data);
+                } else {
+                    showError('analyze-result', data.error || '分析失败');
+                }
+            } catch (error) {
+                showError('analyze-result', `连接失败: ${error.message}<br><small>请确保服务器已启动 (python app.py)</small>`);
+            }
+        }
+
+        function displayAnalyzeResult(data) {
+            const parse = data.parse;
+            const variations = data.variations || [];
+
+            let html = `
+                <div class="result-area">
+                    <div class="info-box" style="margin-bottom: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                        <h3 style="color: white; margin-bottom: 15px;">📊 语义分析结果</h3>
+                        <div class="parse-info">
+                            <div class="info-box" style="background: rgba(255,255,255,0.2);"><label style="color: rgba(255,255,255,0.8);">时态</label><div class="value" style="color: white;">${parse.tense || '未知'}</div></div>
+                            <div class="info-box" style="background: rgba(255,255,255,0.2);"><label style="color: rgba(255,255,255,0.8);">语态</label><div class="value" style="color: white;">${parse.voice || '未知'}</div></div>
+                            <div class="info-box" style="background: rgba(255,255,255,0.2);"><label style="color: rgba(255,255,255,0.8);">复杂度</label><div class="value" style="color: white;">${parse.complexity || 1}/10</div></div>
+                            <div class="info-box" style="background: rgba(255,255,255,0.2);"><label style="color: rgba(255,255,255,0.8);">情态</label><div class="value" style="color: white;">${parse.semantic_frame?.modality || '无'}</div></div>
+                        </div>
+                        <div class="info-box" style="margin-top: 10px; background: rgba(255,255,255,0.2);">
+                            <label style="color: rgba(255,255,255,0.8);">成分分析</label>
+                            <div class="value" style="color: white;">
+                                主语: ${parse.constituents?.subject?.text || '未识别'} |
+                                谓语: ${parse.constituents?.verb?.text || '未识别'} |
+                                宾语: ${parse.constituents?.object?.text || '未识别'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-bottom: 15px;">✨ 生成的句子变体 (${data.valid_count}个有效)</h3>
+            `;
+
+            if (variations.length === 0) {
+                html += `<div class="error">⚠️ 未生成有效的句子变体，请尝试其他句子</div>`;
+            } else {
+                variations.forEach((varItem, idx) => {
+                    html += `
+                        <div class="result-item">
+                            <div class="sentence">${idx + 1}. ${escapeHtml(varItem.text)}</div>
+                            <div class="reason">📌 ${varItem.reason || varItem.subtype || '变换'}</div>
+                            <div>
+                                <span class="badge">⭐ 复杂度: ${varItem.complexity || 1}/10</span>
+                                <span class="badge badge-info">${varItem.type || 'transform'}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            html += `</div>`;
+            document.getElementById('analyze-result').innerHTML = html;
+        }
+
+        // ========== 网络扩展功能 ==========
+        async function expandNetwork() {
+            const sentence = document.getElementById('expand-input').value;
+
+            if (!sentence.trim()) {
+                showError('expand-result', '请输入句子');
+                return;
+            }
+
+            showLoading('expand-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/expand`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sentence, limit: 5 })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    displayExpandResult(data);
+                } else {
+                    showError('expand-result', data.message || '扩展失败');
+                }
+            } catch (error) {
+                showError('expand-result', `连接失败: ${error.message}`);
+            }
+        }
+
+        function displayExpandResult(data) {
+            const newNodes = data.new_nodes || [];
+
+            let html = `<div class="result-area">`;
+
+            if (newNodes.length === 0) {
+                html += `<div class="error">⚠️ 无法生成语法正确的扩展</div>`;
+            } else {
+                html += `<h3 style="margin-bottom: 15px;">🌿 生成的扩展节点 (${newNodes.length}个)</h3>`;
+                newNodes.forEach((node, idx) => {
+                    html += `
+                        <div class="result-item">
+                            <div class="sentence">${idx + 1}. ${escapeHtml(node.text)}</div>
+                            <div class="reason">🔗 ${node.expansion_reason || node.subtype || '扩展'}</div>
+                            <div>
+                                <span class="badge">复杂度: ${node.complexity}</span>
+                                ${node.tags ? node.tags.map(tag => `<span class="badge">${escapeHtml(tag)}</span>`).join('') : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                if (data.parse_info) {
+                    html += `<div class="info-box" style="margin-top: 15px;">
+                                <label>解析信息</label>
+                                <div class="value">时态: ${data.parse_info?.tense || '未知'} | 语态: ${data.parse_info?.voice || '未知'}</div>
+                             </div>`;
+                }
+            }
+
+            html += `</div>`;
+            document.getElementById('expand-result').innerHTML = html;
+        }
+
+        // ========== 单词查询功能 ==========
+        async function queryWord() {
+            const word = document.getElementById('word-input').value.trim();
+
+            if (!word) {
+                showError('word-result', '请输入单词');
+                return;
+            }
+
+            showLoading('word-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/word/${encodeURIComponent(word)}`);
+                const data = await response.json();
+                displayWordResult(data);
+            } catch (error) {
+                showError('word-result', `连接失败: ${error.message}`);
+            }
+        }
+
+        function displayWordResult(data) {
+            let html = `<div class="result-area">`;
+            html += `<h3>📖 ${escapeHtml(data.word)}</h3>`;
+
+            if (data.verb_frame) {
+                html += `
+                    <div class="info-box" style="margin-bottom: 10px;">
+                        <label>🔤 动词框架</label>
+                        <div class="value">时态规则: ${Object.keys(data.verb_frame.tense_rules || {}).join(', ')}</div>
+                        <div class="value">同义词: ${(data.verb_frame.synonyms || []).join(', ') || '无'}</div>
+                        <div class="value">上位词: ${data.verb_frame.hypernym || '无'}</div>
+                    </div>
+                `;
+            }
+
+            if (data.noun_semantics) {
+                html += `
+                    <div class="info-box" style="margin-bottom: 10px;">
+                        <label>🏷️ 名词语义</label>
+                        <div class="value">同义词: ${(data.noun_semantics.synonyms || []).join(', ') || '无'}</div>
+                        <div class="value">上位词: ${(data.noun_semantics.hypernyms || []).join(', ') || '无'}</div>
+                    </div>
+                `;
+            }
+
+            if (data.tense_forms) {
+                html += `
+                    <div class="info-box">
+                        <label>⏰ 时态形式</label>
+                        <div class="value">现在时: ${data.tense_forms.present || '-'}</div>
+                        <div class="value">过去时: ${data.tense_forms.past || '-'}</div>
+                        <div class="value">过去分词: ${data.tense_forms.perfect || '-'}</div>
+                        <div class="value">现在分词: ${data.tense_forms.participle || '-'}</div>
+                    </div>
+                `;
+            }
+
+            if (data.hypernyms && data.hypernyms.length > 0) {
+                html += `<div class="info-box"><label>📚 语义层级</label><div class="value">${data.hypernyms.join(' → ')}</div></div>`;
+            }
+
+            if (!data.verb_frame && !data.noun_semantics && (!data.hypernyms || data.hypernyms.length === 0)) {
+                html += `<div class="error">未找到 "${escapeHtml(data.word)}" 的详细信息</div>`;
+            }
+
+            html += `</div>`;
+            document.getElementById('word-result').innerHTML = html;
+        }
+
+        // ========== 同义词查询功能 ==========
+        async function queryWordSynonyms() {
+            const word = document.getElementById('synonym-word-input').value.trim();
+
+            if (!word) {
+                showError('synonym-word-result', '请输入单词');
+                return;
+            }
+
+            showLoading('synonym-word-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/synonyms/${encodeURIComponent(word)}`);
+                const data = await response.json();
+                displaySynonymResult(data);
+            } catch (error) {
+                showError('synonym-word-result', `连接失败: ${error.message}`);
+            }
+        }
+
+        function displaySynonymResult(data) {
+            let html = `<div class="result-area">`;
+            html += `<h3>📖 ${escapeHtml(data.word)}</h3>`;
+
+            // 同义词
+            html += `<div class="info-box" style="margin-bottom: 10px;">
+                        <label>🔄 同义词</label>
+                        <div class="value">${data.synonyms && data.synonyms.length > 0 ? data.synonyms.map(s => `<span class="badge badge-info">${escapeHtml(s)}</span>`).join(' ') : '无'}</div>
+                     </div>`;
+
+            // 上位词（语义扩大）
+            if (data.hypernyms && data.hypernyms.length > 0) {
+                html += `<div class="info-box" style="margin-bottom: 10px; background: #e3f2fd;">
+                            <label>⬆️ 上位词 (语义扩大 - 更抽象)</label>
+                            <div class="value" style="font-size: 1rem;">${data.hypernyms.map((h, i) => `<span class="badge" style="background: #667eea; color: white;">${escapeHtml(h)}</span>`).join(' → ')}</div>
+                         </div>`;
+            }
+
+            // 下位词（语义缩小）
+            if (data.hyponyms && data.hyponyms.length > 0) {
+                html += `<div class="info-box" style="margin-bottom: 10px;">
+                            <label>⬇️ 下位词 (语义缩小 - 更具体)</label>
+                            <div class="value">${data.hyponyms.map(h => `<span class="badge">${escapeHtml(h)}</span>`).join(' ')}</div>
+                         </div>`;
+            }
+
+            // 语义链
+            if (data.semantic_chain && data.semantic_chain.length > 1) {
+                html += `<div class="semantic-chain" style="margin-top: 15px;">
+                            <strong>🔗 语义链 (具体 → 抽象)</strong><br><br>
+                            ${data.semantic_chain.map((word, i) =>
+                                `<span style="display: inline-block; background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; margin: 5px;">${escapeHtml(word)}</span>${i < data.semantic_chain.length - 1 ? '<span class="arrow">→</span>' : ''}`
+                            ).join('')}
+                         </div>`;
+            }
+
+            html += `</div>`;
+            document.getElementById('synonym-word-result').innerHTML = html;
+        }
+
+        // ========== 语义扩大扩展功能 ==========
+        async function semanticExpandSentence() {
+            const sentence = document.getElementById('semantic-expand-input').value;
+
+            if (!sentence.trim()) {
+                showError('semantic-expand-result', '请输入句子');
+                return;
+            }
+
+            showLoading('semantic-expand-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/semantic-expand`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sentence, max_expansions: 5 })
+                });
+
+                const data = await response.json();
+                displaySemanticExpandResult(data);
+            } catch (error) {
+                showError('semantic-expand-result', `连接失败: ${error.message}`);
+            }
+        }
+
+        function displaySemanticExpandResult(data) {
+            let html = `<div class="result-area">`;
+            html += `<div class="info-box" style="margin-bottom: 15px;">
+                        <label>📝 原句</label>
+                        <div class="value" style="font-size: 1.1rem;">${escapeHtml(data.original)}</div>
+                     </div>`;
+
+            if (data.valid_expansions && data.valid_expansions.length === 0) {
+                html += `<div class="error">⚠️ 未生成有效的语义扩展（可能没有可扩展的词汇）</div>`;
+            } else if (data.valid_expansions && data.valid_expansions.length > 0) {
+                html += `<h4>✨ 语义扩大扩展 (${data.valid_count}个有效)</h4>`;
+                data.valid_expansions.forEach((exp, idx) => {
+                    html += `
+                        <div class="result-item">
+                            <div class="sentence">${idx + 1}. ${escapeHtml(exp.text)}</div>
+                            <div class="reason">📌 ${escapeHtml(exp.reason)}</div>
+                            <div>
+                                <span class="badge badge-success">✅ 语法正确</span>
+                                <span class="badge">类型: ${exp.type}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // 显示所有扩展（包括语法有问题的）
+            if (data.expansions && data.expansions.length > data.valid_count) {
+                html += `<details style="margin-top: 15px;">
+                            <summary style="cursor: pointer; color: #667eea;">📋 查看所有扩展 (${data.expansions.length}个)</summary>
+                            <div style="margin-top: 10px;">`;
+                data.expansions.forEach((exp, idx) => {
+                    const isValid = exp.grammar_valid;
+                    html += `
+                        <div class="result-item" style="border-left-color: ${isValid ? '#4caf50' : '#ff9800'};">
+                            <div class="sentence">${idx + 1}. ${escapeHtml(exp.text)}</div>
+                            <div class="reason">📌 ${escapeHtml(exp.reason)}</div>
+                            <div>
+                                <span class="badge ${isValid ? 'badge-success' : 'badge-warning'}">${isValid ? '✅ 语法正确' : '⚠️ 需要修正'}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div></details>`;
+            }
+
+            html += `</div>`;
+            document.getElementById('semantic-expand-result').innerHTML = html;
+        }
+
+        // ========== 语义链功能 ==========
+        async function showSemanticChain() {
+            const word = document.getElementById('semantic-chain-input').value.trim();
+
+            if (!word) {
+                showError('semantic-chain-result', '请输入单词');
+                return;
+            }
+
+            showLoading('semantic-chain-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/semantic-chain/${encodeURIComponent(word)}`);
+                const data = await response.json();
+
+                let html = `<div class="result-area">`;
+                html += `<h3>🔗 ${escapeHtml(word)} 的语义链</h3>`;
+                html += `<div class="semantic-chain" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">`;
+                html += data.semantic_chain.map((w, i) =>
+                    `<span style="display: inline-block; background: rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 25px; margin: 5px; font-size: 1rem;">${escapeHtml(w)}</span>${i < data.semantic_chain.length - 1 ? '<span class="arrow">→</span>' : ''}`
+                ).join('');
+                html += `</div>`;
+                html += `<div class="info-box" style="margin-top: 15px;">
+                            <label>📊 语义深度</label>
+                            <div class="value">${data.depth} 层抽象</div>
+                         </div>`;
+                html += `<div class="info-box">
+                            <label>💡 说明</label>
+                            <div class="value" style="font-size: 0.85rem;">语义链展示了从具体词汇逐步抽象到更一般概念的过程</div>
+                         </div>`;
+                html += `</div>`;
+
+                document.getElementById('semantic-chain-result').innerHTML = html;
+            } catch (error) {
+                showError('semantic-chain-result', `连接失败: ${error.message}`);
+            }
+        }
+
+        // ========== 语法验证功能 ==========
+        async function validateGrammar() {
+            const sentence = document.getElementById('validate-input').value;
+
+            if (!sentence.trim()) {
+                showError('validate-result', '请输入句子');
+                return;
+            }
+
+            showLoading('validate-result');
+
+            try {
+                const response = await fetch(`${API_BASE}/api/validate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sentence })
+                });
+
+                const data = await response.json();
+                displayValidateResult(data);
+            } catch (error) {
+                showError('validate-result', `连接失败: ${error.message}`);
+            }
+        }
+
+        function displayValidateResult(data) {
+            let html = `<div class="result-area">`;
+
+            if (data.is_valid) {
+                html += `<div class="success-box">
+                            <span style="font-size: 48px;">✅</span>
+                            <h3 style="color: #2e7d32; margin-top: 10px;">语法正确！</h3>
+                            <p style="margin-top: 10px;">句子: "${escapeHtml(data.sentence)}"</p>
+                         </div>`;
+            } else {
+                html += `<div style="background: #ffebee; padding: 20px; border-radius: 10px;">
+                            <span style="font-size: 48px;">❌</span>
+                            <h3 style="color: #c62828; margin-top: 10px;">发现语法问题</h3>
+                            <p style="margin-top: 10px;">句子: "${escapeHtml(data.sentence)}"</p>
+                            <div style="margin-top: 15px;">
+                                <strong>问题列表:</strong>
+                                <ul style="margin-top: 10px;">`;
+                data.issues.forEach(issue => {
+                    html += `<li>⚠️ ${escapeHtml(issue)}</li>`;
+                });
+                html += `</ul></div></div>`;
+            }
+
+            html += `</div>`;
+            document.getElementById('validate-result').innerHTML = html;
+        }
+
+        // ========== 辅助函数 ==========
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="loading">
+                    正在处理中...
+                </div>
+            `;
+        }
+
+        function showError(elementId, message) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="error">
+                    <strong>❌ 错误</strong><br>
+                    ${message}
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 页面加载时自动测试连接
+        async function testConnection() {
+            try {
+                const response = await fetch(`${API_BASE}/api/health`);
+                if (response.ok) {
+                    console.log('✅ 服务器连接成功');
+                    const data = await response.json();
+                    console.log('系统版本:', data.version);
+                } else {
+                    console.log('⚠️ 服务器响应异常');
+                }
+            } catch (error) {
+                console.log('⚠️ 服务器未启动，请先运行 python app.py');
+                showError('analyze-result', '⚠️ 无法连接到服务器，请确保已运行: python app.py');
+            }
+        }
+
+        // 页面加载完成后测试连接
+        setTimeout(testConnection, 1000);
+    </script>
+</body>
+</html>

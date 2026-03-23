@@ -1,0 +1,64 @@
+{
+  "teacher": [
+    "educator",
+    "instructor",
+    "professor",
+    "lecturer",
+    "tutor"
+  ],
+  "student": [
+    "pupil",
+    "learner",
+    "scholar",
+    "apprentice",
+    "trainee"
+  ],
+  "good": [
+    "excellent",
+    "superb",
+    "outstanding",
+    "fine",
+    "great"
+  ],
+  "bad": [
+    "poor",
+    "terrible",
+    "awful",
+    "horrible",
+    "dreadful"
+  ],
+  "big": [
+    "large",
+    "huge",
+    "enormous",
+    "vast",
+    "immense"
+  ],
+  "small": [
+    "little",
+    "tiny",
+    "miniature",
+    "compact",
+    "minuscule"
+  ],
+  "important": [
+    "significant",
+    "crucial",
+    "vital",
+    "essential",
+    "critical"
+  ],
+  "easy": [
+    "simple",
+    "effortless",
+    "straightforward",
+    "uncomplicated"
+  ],
+  "difficult": [
+    "hard",
+    "challenging",
+    "tough",
+    "arduous",
+    "demanding"
+  ]
+}

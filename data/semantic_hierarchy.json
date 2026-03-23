@@ -1,0 +1,14 @@
+{
+  "teacher": "educator",
+  "educator": "professional",
+  "professional": "worker",
+  "worker": "person",
+  "student": "learner",
+  "learner": "person",
+  "school": "institution",
+  "institution": "organization",
+  "book": "publication",
+  "publication": "medium",
+  "medium": "artifact",
+  "artifact": "object"
+}
